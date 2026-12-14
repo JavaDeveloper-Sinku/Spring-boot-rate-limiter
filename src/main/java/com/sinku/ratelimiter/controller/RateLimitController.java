@@ -29,4 +29,10 @@ public class RateLimitController {
     public ApiResponse premium() {
         return new ApiResponse("Sliding Window", "ALLOWED", "Premium endpoint");
     }
+
+    @GetMapping("/token")
+    @RateLimit(algorithm = RateLimit.Algorithm.TOKEN_BUCKET, limit = 5, windowSeconds = 10)
+    public ApiResponse token() {
+        return new ApiResponse("Token Bucket", "ALLOWED", "Request processed successfully");
+    }
 }

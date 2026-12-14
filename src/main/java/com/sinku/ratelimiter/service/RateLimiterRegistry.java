@@ -17,6 +17,7 @@ public class RateLimiterRegistry {
         return limiters.computeIfAbsent(id, ignored -> switch (algorithm) {
             case FIXED_WINDOW -> new FixedWindowRateLimiter(limit, windowMs);
             case SLIDING_WINDOW -> new SlidingWindowRateLimiter(limit, windowMs);
+            case TOKEN_BUCKET -> new TokenBucketRateLimiter(limit, windowMs);
         });
     }
 }

@@ -17,7 +17,7 @@ public @interface RateLimit {
 
     KeyType keyBy() default KeyType.IP;
 
-    enum Algorithm { FIXED_WINDOW, SLIDING_WINDOW }
+    enum Algorithm { FIXED_WINDOW, SLIDING_WINDOW, TOKEN_BUCKET }
 
     enum KeyType { IP, USER, API_KEY }
 }
