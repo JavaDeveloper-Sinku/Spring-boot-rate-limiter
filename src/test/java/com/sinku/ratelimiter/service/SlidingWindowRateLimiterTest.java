@@ -12,7 +12,7 @@ class SlidingWindowRateLimiterTest {
 
     @BeforeEach
     void setUp() {
-        rateLimiter = new SlidingWindowRateLimiter();
+        rateLimiter = new SlidingWindowRateLimiter(5, 10_000);
     }
 
     @Test

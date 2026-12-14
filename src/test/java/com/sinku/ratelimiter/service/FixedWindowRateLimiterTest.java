@@ -12,7 +12,7 @@ class FixedWindowRateLimiterTest {
 
     @BeforeEach
     void setUp() {
-        rateLimiter = new FixedWindowRateLimiter();
+        rateLimiter = new FixedWindowRateLimiter(5, 10_000);
     }
 
     @Test

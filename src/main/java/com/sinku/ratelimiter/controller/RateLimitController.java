@@ -1,77 +1,32 @@
-
 package com.sinku.ratelimiter.controller;
 
-import com.sinku.ratelimiter.service.FixedWindowRateLimiter;
-import com.sinku.ratelimiter.service.SlidingWindowRateLimiter;
-import jakarta.servlet.http.HttpServletRequest;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
+import com.sinku.ratelimiter.annotation.RateLimit;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-
-import java.util.Map;
 
 @RestController
 @RequestMapping("/api/ratelimit")
 public class RateLimitController {
 
-    private final FixedWindowRateLimiter fixedWindow;
-    private final SlidingWindowRateLimiter slidingWindow;
-
-    public RateLimitController(
-            FixedWindowRateLimiter fixedWindow,
-            SlidingWindowRateLimiter slidingWindow) {
-        this.fixedWindow = fixedWindow;
-        this.slidingWindow = slidingWindow;
-    }
+    public record ApiResponse(String algorithm, String status, String message) {}
 
     @GetMapping("/fixed")
-    public ResponseEntity<Map<String, Object>> fixed(
-            HttpServletRequest request) {
-
-        var decision = fixedWindow.check(request.getRemoteAddr());
-
-        return buildResponse(
-                decision.allowed(),
-                decision.retryAfterSeconds(),
-                "Fixed Window"
-        );
+    @RateLimit(algorithm = RateLimit.Algorithm.FIXED_WINDOW, limit = 5, windowSeconds = 10)
+    public ApiResponse fixed() {
+        return new ApiResponse("Fixed Window", "ALLOWED", "Request processed successfully");
     }
 
     @GetMapping("/sliding")
-    public ResponseEntity<Map<String, Object>> sliding(
-            HttpServletRequest request) {
-
-        var decision = slidingWindow.check(request.getRemoteAddr());
-
-        return buildResponse(
-                decision.allowed(),
-                decision.retryAfterSeconds(),
-                "Sliding Window"
-        );
+    @RateLimit(algorithm = RateLimit.Algorithm.SLIDING_WINDOW, limit = 5, windowSeconds = 10)
+    public ApiResponse sliding() {
+        return new ApiResponse("Sliding Window", "ALLOWED", "Request processed successfully");
     }
 
-    private ResponseEntity<Map<String, Object>> buildResponse(
-            boolean allowed,
-            long retryAfter,
-            String algorithm) {
-
-        if (allowed) {
-            return ResponseEntity.ok(Map.of(
-                    "algorithm", algorithm,
-                    "status", "ALLOWED",
-                    "message", "Request processed successfully"
-            ));
-        }
-
-        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
-                .header("Retry-After", String.valueOf(retryAfter))
-                .body(Map.of(
-                        "algorithm", algorithm,
-                        "status", "REJECTED",
-                        "message", "Rate limit exceeded",
-                        "retryAfterSeconds", retryAfter
-                ));
+    @GetMapping("/premium")
+    @RateLimit(algorithm = RateLimit.Algorithm.SLIDING_WINDOW, limit = 100, windowSeconds = 60,
+            keyBy = RateLimit.KeyType.API_KEY)
+    public ApiResponse premium() {
+        return new ApiResponse("Sliding Window", "ALLOWED", "Premium endpoint");
     }
 }
