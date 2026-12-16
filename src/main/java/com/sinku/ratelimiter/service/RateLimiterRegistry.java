@@ -3,6 +3,7 @@ package com.sinku.ratelimiter.service;
 import com.sinku.ratelimiter.annotation.RateLimit;
 import com.sinku.ratelimiter.redis.RedisFixedWindowRateLimiter;
 import com.sinku.ratelimiter.redis.RedisSlidingWindowRateLimiter;
+import com.sinku.ratelimiter.redis.RedisTokenBucketRateLimiter;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
@@ -50,15 +51,9 @@ public class RateLimiterRegistry {
             case SLIDING_WINDOW -> useRedis
                     ? new RedisSlidingWindowRateLimiter(redisProvider.getObject(), limit, windowMs)
                     : new SlidingWindowRateLimiter(limit, windowMs);
-            case TOKEN_BUCKET -> localOnly(algorithm, new TokenBucketRateLimiter(limit, windowMs));
+            case TOKEN_BUCKET -> useRedis
+                    ? new RedisTokenBucketRateLimiter(redisProvider.getObject(), limit, windowMs)
+                    : new TokenBucketRateLimiter(limit, windowMs);
         };
-    }
-
-    // Redis version abhi nahi bana, isliye chupke se in-memory na chale
-    private RateLimiter localOnly(RateLimit.Algorithm algorithm, RateLimiter limiter) {
-        if (useRedis) {
-            log.warn("{} abhi Redis pe nahi hai, in-memory chal raha hai (distributed nahi)", algorithm);
-        }
-        return limiter;
     }
 }
