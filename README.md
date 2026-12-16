@@ -103,3 +103,14 @@ src/
 ## GOAL
 
 This project is available for learning and educational purposes.
+
+
+
+// sinkusingh@sinkus-MacBook-Air rate-limiter % for i in 1 2 3 4 5 6; do p=$((8080 + i % 2)); curl -s -o /dev/null -w "port $p -> %{http_code}\n" http://localhost:$p/api/ratelimit/fixed; done
+port 8081 -> 200
+port 8080 -> 200
+port 8081 -> 200
+port 8080 -> 200
+port 8081 -> 200
+port 8080 -> 429
+sinkusingh@sinkus-MacBo

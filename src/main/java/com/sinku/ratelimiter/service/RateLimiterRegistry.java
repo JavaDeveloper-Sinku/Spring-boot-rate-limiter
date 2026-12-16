@@ -2,6 +2,7 @@ package com.sinku.ratelimiter.service;
 
 import com.sinku.ratelimiter.annotation.RateLimit;
 import com.sinku.ratelimiter.redis.RedisFixedWindowRateLimiter;
+import com.sinku.ratelimiter.redis.RedisSlidingWindowRateLimiter;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
@@ -46,7 +47,9 @@ public class RateLimiterRegistry {
             case FIXED_WINDOW -> useRedis
                     ? new RedisFixedWindowRateLimiter(redisProvider.getObject(), limit, windowMs)
                     : new FixedWindowRateLimiter(limit, windowMs);
-            case SLIDING_WINDOW -> localOnly(algorithm, new SlidingWindowRateLimiter(limit, windowMs));
+            case SLIDING_WINDOW -> useRedis
+                    ? new RedisSlidingWindowRateLimiter(redisProvider.getObject(), limit, windowMs)
+                    : new SlidingWindowRateLimiter(limit, windowMs);
             case TOKEN_BUCKET -> localOnly(algorithm, new TokenBucketRateLimiter(limit, windowMs));
         };
     }
