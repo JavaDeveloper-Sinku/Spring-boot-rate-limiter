@@ -22,19 +22,26 @@ public class RateLimiterRegistry {
 
     private final ConcurrentMap<String, RateLimiter> limiters = new ConcurrentHashMap<>();
     private final boolean useRedis;
+    private final FailSafeRateLimiter.Policy policy;
     private final ObjectProvider<StringRedisTemplate> redisProvider;
 
     @Autowired
     public RateLimiterRegistry(@Value("${ratelimit.store:memory}") String store,
+                               @Value("${ratelimit.on-redis-failure:open}") String onFailure,
                                ObjectProvider<StringRedisTemplate> redisProvider) {
         this.useRedis = "redis".equalsIgnoreCase(store);
+        this.policy = FailSafeRateLimiter.Policy.from(onFailure);
         this.redisProvider = redisProvider;
         log.info("Rate limiter store = {}", useRedis ? "redis" : "memory");
+        if (useRedis) {
+            log.info("Redis failure policy = {}", policy);
+        }
     }
 
-    // RateLimitInterceptorTest ke liye: sirf in-memory
+
     public RateLimiterRegistry() {
         this.useRedis = false;
+        this.policy = FailSafeRateLimiter.Policy.OPEN;
         this.redisProvider = null;
     }
 
@@ -46,14 +53,21 @@ public class RateLimiterRegistry {
     private RateLimiter create(RateLimit.Algorithm algorithm, int limit, long windowMs) {
         return switch (algorithm) {
             case FIXED_WINDOW -> useRedis
-                    ? new RedisFixedWindowRateLimiter(redisProvider.getObject(), limit, windowMs)
+                    ? failSafe(new RedisFixedWindowRateLimiter(redisProvider.getObject(), limit, windowMs),
+                    algorithm, limit)
                     : new FixedWindowRateLimiter(limit, windowMs);
             case SLIDING_WINDOW -> useRedis
-                    ? new RedisSlidingWindowRateLimiter(redisProvider.getObject(), limit, windowMs)
+                    ? failSafe(new RedisSlidingWindowRateLimiter(redisProvider.getObject(), limit, windowMs),
+                    algorithm, limit)
                     : new SlidingWindowRateLimiter(limit, windowMs);
             case TOKEN_BUCKET -> useRedis
-                    ? new RedisTokenBucketRateLimiter(redisProvider.getObject(), limit, windowMs)
+                    ? failSafe(new RedisTokenBucketRateLimiter(redisProvider.getObject(), limit, windowMs),
+                    algorithm, limit)
                     : new TokenBucketRateLimiter(limit, windowMs);
         };
+    }
+
+    private RateLimiter failSafe(RateLimiter redisLimiter, RateLimit.Algorithm algorithm, int limit) {
+        return new FailSafeRateLimiter(redisLimiter, policy, limit, algorithm.name());
     }
 }
